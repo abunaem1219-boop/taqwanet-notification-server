@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notification Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f0f2f5; padding: 20px; display: flex; justify-content: center; }
+    .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 450px; }
+    h2 { text-align: center; color: #1a73e8; margin-top: 0; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 6px; font-weight: bold; color: #333; }
+    input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; }
+    button { width: 100%; padding: 12px; background: #1a73e8; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+    button:disabled { background: #999; }
+    #status { margin-top: 15px; text-align: center; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>🔔 Push Notification Server</h2>
+  
+  <div class="form-group">
+    <label>নোটিফিকেশনের টাইটেল (Title)*</label>
+    <input type="text" id="title" placeholder="যেমন: নতুন আপডেট এসেছে!">
+  </div>
+
+  <div class="form-group">
+    <label>মেসেজ বডি (Body)*</label>
+    <textarea id="body" rows="3" placeholder="মেসেজের বিস্তারিত এখানে লিখুন..."></textarea>
+  </div>
+
+  <div class="form-group">
+    <label>ছবির লিংক (Image URL - ঐচ্ছিক)</label>
+    <input type="url" id="imageUrl" placeholder="https://example.com/image.jpg">
+  </div>
+
+  <div class="form-group">
+    <label>কাকে পাঠাবেন?</label>
+    <select id="type" onchange="toggleTarget()">
+      <option value="topic">সকল ব্যবহারকারীকে (Topic: all_users)</option>
+      <option value="token">নির্দিষ্ট ডিভাইসে (Single FCM Token)</option>
+    </select>
+  </div>
+
+  <div class="form-group" id="targetGroup" style="display: none;">
+    <label>ডিভাইস FCM টোকেন</label>
+    <input type="text" id="target" placeholder="টোকেন পেস্ট করুন...">
+  </div>
+
+  <button id="sendBtn" onclick="sendNotification()">নোটিফিকেশন পাঠান 🚀</button>
+  <div id="status"></div>
+</div>
+
+<script>
+  function toggleTarget() {
+    const type = document.getElementById('type').value;
+    document.getElementById('targetGroup').style.display = type === 'token' ? 'block' : 'none';
+  }
+
+  async function sendNotification() {
+    const title = document.getElementById('title').value.trim();
+    const body = document.getElementById('body').value.trim();
+    const imageUrl = document.getElementById('imageUrl').value.trim();
+    const type = document.getElementById('type').value;
+    const target = type === 'token' ? document.getElementById('target').value.trim() : 'all_users';
+    const statusDiv = document.getElementById('status');
+    const sendBtn = document.getElementById('sendBtn');
+
+    if (!title || !body) {
+      alert("টাইটেল এবং মেসেজ অবশ্যই দিতে হবে!");
+      return;
+    }
+
+    sendBtn.disabled = true;
+    statusDiv.innerHTML = "⏳ পাঠানো হচ্ছে...";
+    statusDiv.style.color = "#333";
+
+    try {
+      const response = await fetch('/send-notification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body, imageUrl, target, type })
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        statusDiv.innerHTML = "✅ সফলভাবে নোটিফিকেশন পাঠানো হয়েছে!";
+        statusDiv.style.color = "green";
+      } else {
+        statusDiv.innerHTML = "❌ ব্যর্থ হয়েছে: " + data.error;
+        statusDiv.style.color = "red";
+      }
+    } catch (err) {
+      statusDiv.innerHTML = "❌ সার্ভার এরর!";
+      statusDiv.style.color = "red";
+    } finally {
+      sendBtn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>
